@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { GlareHover } from '@/components/ui/GlareHover';
 
 export interface GenericCarouselItem {
   id: string;
@@ -32,9 +33,7 @@ interface Cylinder3DCarouselProps {
 
 export default function Cylinder3DCarousel({
   categoryKey,
-  categoryIndex,
   title,
-  badge,
   subtitle,
   items,
   defaultDirection = 'left',
@@ -47,12 +46,9 @@ export default function Cylinder3DCarousel({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const itemCount = items.length;
-
-  // React state for spotlight & active center card index
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0);
   const [isDraggingState, setIsDraggingState] = useState<boolean>(false);
 
-  // Physics animation values in refs for 60/120fps GPU performance (zero re-render lag)
   const posRef = useRef<number>(0);
   const targetPosRef = useRef<number>(0);
   const isVisibleRef = useRef<boolean>(true);
@@ -67,27 +63,26 @@ export default function Cylinder3DCarousel({
   const lastScrollYRef = useRef<number>(0);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Responsive layout values
-  const [cardDims, setCardDims] = useState<{ width: number; height: number }>({ width: 380, height: 490 });
-  const [spacingX, setSpacingX] = useState<number>(310);
-  const [maxVisible, setMaxVisible] = useState<number>(2.5);
-  const [depthFactor, setDepthFactor] = useState<number>(110);
-  const [angleFactor, setAngleFactor] = useState<number>(26);
+  const [cardDims, setCardDims] = useState<{ width: number; height: number }>({ width: 380, height: 480 });
+  const [spacingX, setSpacingX] = useState<number>(315);
+  const [maxVisible, setMaxVisible] = useState<number>(2.7);
+  const [depthFactor, setDepthFactor] = useState<number>(120);
+  const [angleFactor, setAngleFactor] = useState<number>(24);
 
   useEffect(() => {
     const updateDimensions = () => {
       const w = window.innerWidth;
       if (w < 420) {
-        setCardDims({ width: Math.min(256, w - 72), height: 345 });
+        setCardDims({ width: 256, height: 360 });
         setSpacingX(185);
         setMaxVisible(1.4);
-        setDepthFactor(80);
+        setDepthFactor(85);
         setAngleFactor(32);
       } else if (w < 640) {
-        setCardDims({ width: 275, height: 365 });
-        setSpacingX(210);
+        setCardDims({ width: 280, height: 385 });
+        setSpacingX(215);
         setMaxVisible(1.6);
-        setDepthFactor(90);
+        setDepthFactor(95);
         setAngleFactor(30);
       } else if (w < 1024) {
         setCardDims({ width: 320, height: 430 });
@@ -96,15 +91,15 @@ export default function Cylinder3DCarousel({
         setDepthFactor(105);
         setAngleFactor(26);
       } else if (w < 1440) {
-        setCardDims({ width: 380, height: 490 });
+        setCardDims({ width: 380, height: 480 });
         setSpacingX(315);
         setMaxVisible(2.7);
         setDepthFactor(120);
         setAngleFactor(24);
       } else {
-        setCardDims({ width: 420, height: 530 });
-        setSpacingX(360);
-        setMaxVisible(3.2);
+        setCardDims({ width: 410, height: 510 });
+        setSpacingX(350);
+        setMaxVisible(3.1);
         setDepthFactor(130);
         setAngleFactor(22);
       }
@@ -115,7 +110,6 @@ export default function Cylinder3DCarousel({
     return () => window.removeEventListener('resize', updateDimensions);
   }, []);
 
-  // 1. Intersection Observer for zero-cost viewport checking
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -125,51 +119,45 @@ export default function Cylinder3DCarousel({
       },
       { rootMargin: '200px 0px' }
     );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
+    if (sectionRef.current) observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
 
-  // 2. Passive scroll listener target accumulator
   useEffect(() => {
     lastScrollYRef.current = window.scrollY;
-
     const handleScroll = () => {
       if (!isVisibleRef.current || isDraggingRef.current) return;
       const currentScrollY = window.scrollY;
       const deltaY = currentScrollY - lastScrollYRef.current;
       lastScrollYRef.current = currentScrollY;
-
-      const scrollFactor = defaultDirection === 'left' ? 0.0016 : -0.0016;
+      const scrollFactor = defaultDirection === 'left' ? 0.0014 : -0.0014;
       targetPosRef.current += deltaY * scrollFactor;
     };
-
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [defaultDirection]);
 
-  // 3. 60/120 FPS LERP animation loop (Pure GPU transforms, NO accordion squeezing)
   useEffect(() => {
     let animId: number;
     let lastActiveIdx = -1;
-
-    const driftSpeed = defaultDirection === 'left' ? 0.0015 : -0.0015;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const driftSpeed = defaultDirection === 'left' ? 0.0013 : -0.0013;
 
     const tick = () => {
-      if (isVisibleRef.current && !isDraggingRef.current && !isHoveredRef.current) {
+      if (
+        !mq.matches &&
+        isVisibleRef.current &&
+        !isDraggingRef.current &&
+        !isHoveredRef.current
+      ) {
         targetPosRef.current += driftSpeed;
       }
 
-      // Smooth LERP interpolation
       const diffPos = targetPosRef.current - posRef.current;
-      const lerpFactor = isDraggingRef.current ? 0.4 : 0.09;
+      const lerpFactor = isDraggingRef.current ? 0.42 : 0.095;
       posRef.current += diffPos * lerpFactor;
 
       const currentPos = posRef.current;
-
-      // Active card index
       let normalizedIndex = Math.round(currentPos) % itemCount;
       if (normalizedIndex < 0) normalizedIndex += itemCount;
 
@@ -178,7 +166,6 @@ export default function Cylinder3DCarousel({
         setActiveCardIndex(normalizedIndex);
       }
 
-      // Position each card relative to currentPos
       for (let i = 0; i < itemCount; i++) {
         const cardEl = cardRefs.current[i];
         if (!cardEl) continue;
@@ -197,14 +184,13 @@ export default function Cylinder3DCarousel({
         }
 
         cardEl.style.display = 'block';
-
         const sign = Math.sign(diff);
         const x = diff * spacingX;
         const z = -Math.pow(absDiff, 1.25) * depthFactor;
         const rotY = -sign * Math.min(38, Math.pow(absDiff, 0.85) * angleFactor);
-        const scale = Math.max(0.72, 1 - absDiff * 0.12);
-        const opacity = Math.max(0, 1 - absDiff * 0.35);
-        const blur = absDiff > 0.65 ? `${Math.min(5, (absDiff - 0.65) * 3)}px` : '0px';
+        const scale = Math.max(0.74, 1 - absDiff * 0.12);
+        const opacity = Math.max(0, 1 - absDiff * 0.34);
+        const blur = absDiff > 0.7 ? `${Math.min(4, (absDiff - 0.7) * 2.5)}px` : '0px';
         const zIndex = Math.round(100 - absDiff * 20);
 
         cardEl.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${rotY}deg) scale(${scale})`;
@@ -222,7 +208,6 @@ export default function Cylinder3DCarousel({
     return () => cancelAnimationFrame(animId);
   }, [angleFactor, defaultDirection, depthFactor, itemCount, maxVisible, spacingX]);
 
-  // 4. Mouse / Touch event handlers
   const handlePointerDown = (clientX: number) => {
     isDraggingRef.current = true;
     setIsDraggingState(true);
@@ -237,11 +222,7 @@ export default function Cylinder3DCarousel({
   const handlePointerMove = (clientX: number) => {
     if (!isDraggingRef.current) return;
     const deltaX = clientX - dragStartRef.current.x;
-
-    if (Math.abs(deltaX) > 5) {
-      dragStartRef.current.hasMoved = true;
-    }
-
+    if (Math.abs(deltaX) > 5) dragStartRef.current.hasMoved = true;
     targetPosRef.current = dragStartRef.current.pos - deltaX / (spacingX * 0.95);
   };
 
@@ -249,7 +230,6 @@ export default function Cylinder3DCarousel({
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
     setIsDraggingState(false);
-
     if (dragStartRef.current.hasMoved) {
       targetPosRef.current = Math.round(targetPosRef.current);
     }
@@ -273,7 +253,6 @@ export default function Cylinder3DCarousel({
 
   const handleCardClick = (index: number, item: GenericCarouselItem) => {
     if (dragStartRef.current.hasMoved) return;
-
     const currentCenter = Math.round(posRef.current);
     let diff = index - currentCenter;
     while (diff > itemCount / 2) diff -= itemCount;
@@ -284,7 +263,6 @@ export default function Cylinder3DCarousel({
         onCardClick(item);
         return;
       }
-
       if (openInNewTab) {
         window.open(item.liveUrl, '_blank', 'noopener,noreferrer');
       } else {
@@ -301,7 +279,12 @@ export default function Cylinder3DCarousel({
     <section
       ref={sectionRef}
       id={`${categoryKey}-carousel`}
-      className="relative py-12 sm:py-16 bg-transparent text-neutral-950 overflow-hidden border-b border-black/10 select-none"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') stepRotation('next');
+        if (e.key === 'ArrowLeft') stepRotation('prev');
+      }}
+      className="relative py-12 sm:py-20 bg-transparent text-white overflow-hidden border-b border-white/[0.08] select-none focus:outline-none"
       onMouseEnter={() => {
         isHoveredRef.current = true;
       }}
@@ -310,41 +293,37 @@ export default function Cylinder3DCarousel({
         if (isDraggingRef.current) handlePointerUp();
       }}
     >
-      {/* Category Section Header */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 mb-6 relative z-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-black/10">
-          <div className="min-w-0">
-            <p className="text-xs font-mono uppercase tracking-[0.14em] text-neutral-500">
-              {categoryIndex} ({itemCount} items)
-            </p>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-neutral-950 mt-1 text-balance">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8 relative z-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-white/[0.08]">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-white">
               {title}
             </h2>
-            <p className="text-neutral-600 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed line-clamp-2 sm:line-clamp-none">
+            <p className="text-zinc-400 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed">
               {subtitle}
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-start gap-2.5 w-full sm:w-auto flex-shrink-0">
-            <span className="hidden sm:inline text-xs text-neutral-500 mr-1">
-              Drag or use arrows
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 w-full sm:w-auto">
+            <span className="hidden md:inline-block text-[11px] text-zinc-500 mr-1">
+              Drag or ← / →
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => stepRotation('prev')}
                 aria-label="Previous item"
-                className="w-9 h-9 rounded-xl bg-white/80 backdrop-blur-md border border-black/15 text-neutral-800 hover:bg-white transition-colors flex items-center justify-center text-sm active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+                className="w-10 h-10 rounded-full bg-black border border-white/15 text-white hover:border-white/50 transition-colors flex items-center justify-center cursor-pointer"
               >
-                <span aria-hidden="true">←</span>
+                ←
               </button>
               <button
                 type="button"
                 onClick={() => stepRotation('next')}
                 aria-label="Next item"
-                className="w-9 h-9 rounded-xl bg-white/80 backdrop-blur-md border border-black/15 text-neutral-800 hover:bg-white transition-colors flex items-center justify-center text-sm active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+                className="w-10 h-10 rounded-full bg-black border border-white/15 text-white hover:border-white/50 transition-colors flex items-center justify-center cursor-pointer"
               >
-                <span aria-hidden="true">→</span>
+                →
               </button>
             </div>
             {openInNewTab ? (
@@ -352,30 +331,32 @@ export default function Cylinder3DCarousel({
                 href={activeItem?.liveUrl || '/'}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+                className="px-5 py-2.5 rounded-full bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
               >
-                {actionLabel}
+                <span>{actionLabel}</span>
+                <span>↗</span>
               </a>
             ) : (
               <Link
                 href={activeItem?.liveUrl || '/'}
-                className="px-4 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+                className="px-5 py-2.5 rounded-full bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
               >
-                {actionLabel}
+                <span>{actionLabel}</span>
+                <span>→</span>
               </Link>
             )}
           </div>
         </div>
       </div>
 
-      {/* 3D Viewport */}
+      {/* 3D Stage */}
       <div
         ref={containerRef}
-        className={`relative w-full h-[385px] sm:h-[500px] lg:h-[560px] flex items-center justify-center overflow-hidden ${
+        className={`relative w-full h-[430px] sm:h-[520px] lg:h-[580px] flex items-center justify-center overflow-hidden ${
           isDraggingState ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         style={{
-          perspective: '1200px',
+          perspective: '1250px',
           perspectiveOrigin: '50% 50%',
           touchAction: 'pan-y',
         }}
@@ -387,18 +368,21 @@ export default function Cylinder3DCarousel({
         onTouchMove={(e) => handlePointerMove(e.touches[0].clientX)}
         onTouchEnd={handlePointerUp}
       >
+        <div className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none" />
+
         <div
           className="relative w-full h-full flex items-center justify-center"
           style={{ transformStyle: 'preserve-3d' }}
         >
           {items.map((item, i) => {
+            const isCenter = i === activeCardIndex;
             return (
               <div
                 key={item.id}
                 ref={(el) => {
                   cardRefs.current[i] = el;
                 }}
-                className="absolute group"
+                className="absolute group cursor-pointer"
                 style={{
                   width: `${cardDims.width}px`,
                   height: `${cardDims.height}px`,
@@ -408,86 +392,107 @@ export default function Cylinder3DCarousel({
                   willChange: 'transform, opacity, filter',
                   backfaceVisibility: 'hidden',
                 }}
+                onClick={() => handleCardClick(i, item)}
               >
-                <button
-                  type="button"
-                  onClick={() => handleCardClick(i, item)}
-                  className="w-full h-full text-left rounded-2xl overflow-hidden bg-white/85 backdrop-blur-xl border border-black/15 hover:border-black transition-colors duration-200 relative flex flex-col justify-between shadow-xl shadow-black/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+                <GlareHover
+                  color="#FFFFFF"
+                  opacity={0.08}
+                  className={`w-full h-full rounded-2xl bg-[#070707] border transition-colors duration-200 relative flex flex-col justify-between shadow-2xl ${
+                    isCenter ? 'border-white/45' : 'border-white/12 hover:border-white/30'
+                  }`}
                 >
-                  <div className="relative w-full h-[58%] overflow-hidden bg-neutral-100 border-b border-black/10">
+
+                  <div className="relative w-full h-full overflow-hidden bg-black">
                     <img
                       src={item.previewImage}
                       alt={item.name}
-                      width={640}
-                      height={400}
-                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover object-top grayscale-[35%] contrast-105 transition-transform duration-700 group-hover:scale-105"
                       loading="lazy"
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent" />
                   </div>
 
-                  <div className="flex-1 p-4 bg-white/80 flex flex-col justify-between min-w-0 w-full">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-mono text-neutral-500 mb-0.5 truncate">
-                        {item.industryTag}
-                      </p>
-                      <h3 className="text-sm sm:text-base font-semibold text-neutral-950 leading-snug line-clamp-1">
-                        {item.name}
-                      </h3>
-                      <p className="text-xs text-neutral-600 line-clamp-2 mt-1 leading-relaxed">
-                        {item.headline}
-                      </p>
-                    </div>
+                  <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none z-10">
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-black/85 text-white border border-white/15 backdrop-blur-md truncate max-w-[72%]">
+                      {item.badge || item.industryTag}
+                    </span>
+                    <span className="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center text-xs font-bold opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      {openInNewTab ? '↗' : '→'}
+                    </span>
+                  </div>
 
-                    <div className="mt-2 pt-2 border-t border-black/8 flex items-center justify-between text-[11px]">
-                      <span className="text-neutral-500 truncate max-w-[60%]">
-                        {item.clientName ? item.clientName : '48h Launch'}
+                  <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 bg-gradient-to-t from-black via-black/95 to-transparent z-10">
+                    <p className="text-[11px] text-zinc-400 mb-1 truncate">
+                      {item.industryTag}
+                    </p>
+                    <h3 className="text-base font-semibold text-white leading-tight line-clamp-1">
+                      {item.name}
+                    </h3>
+                    <p className="text-xs text-zinc-400 line-clamp-2 mt-1 leading-relaxed">
+                      {item.headline}
+                    </p>
+
+                    <div className="mt-3 flex items-center justify-between pt-2.5 border-t border-white/10">
+                      <span className="text-[11px] text-zinc-500 truncate max-w-[65%]">
+                        {item.clientName ? item.clientName : '48h turnkey launch'}
                       </span>
-                      <span className="font-semibold text-neutral-950 group-hover:underline underline-offset-4 flex-shrink-0">
-                        {actionLabel}
+                      <span className="text-xs font-semibold text-white inline-flex items-center gap-1 flex-shrink-0">
+                        {actionLabel} <span>{openInNewTab ? '↗' : '→'}</span>
                       </span>
                     </div>
                   </div>
-                </button>
+                </GlareHover>
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* Active Spotlight Row */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-4 relative z-10">
-        <div className="p-4 rounded-2xl glass-light flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <span className="px-2.5 py-1 rounded-lg bg-neutral-950 text-white font-mono text-xs font-medium tabular-nums flex-shrink-0">
-              {String(activeCardIndex + 1).padStart(2, '0')} / {String(itemCount).padStart(2, '0')}
-            </span>
+      {/* Active Item Spotlight Strip */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 relative z-10">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#070707]/90 border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 backdrop-blur-md">
+          <div className="flex items-center gap-3.5 w-full md:w-auto">
+            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 text-white flex items-center justify-center text-xs font-semibold tabular-nums shrink-0">
+              {String(activeCardIndex + 1).padStart(2, '0')}
+            </div>
             <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-semibold text-neutral-950 truncate">
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="text-zinc-300 truncate">{activeItem?.industryTag}</span>
+                <span className="text-zinc-600">·</span>
+                <span className="text-zinc-500 tabular-nums shrink-0">
+                  {activeCardIndex + 1} / {itemCount}
+                </span>
+              </div>
+              <h3 className="text-sm sm:text-base font-semibold text-white mt-0.5 truncate">
                 {activeItem?.name}
-              </h4>
-              <p className="text-xs text-neutral-600 truncate">
-                {activeItem?.description}
-              </p>
+              </h3>
             </div>
           </div>
 
-          {openInNewTab ? (
-            <a
-              href={activeItem?.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white font-medium text-xs transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              {actionLabel}
-            </a>
-          ) : (
-            <Link
-              href={activeItem?.liveUrl || '/'}
-              className="w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white font-medium text-xs transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              {actionLabel}
-            </Link>
-          )}
+          <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end pt-2 md:pt-0 border-t border-white/[0.08] md:border-0">
+            <p className="hidden lg:block text-xs text-zinc-400 max-w-md line-clamp-1">
+              {activeItem?.description}
+            </p>
+            {openInNewTab ? (
+              <a
+                href={activeItem?.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-black border border-white/20 hover:bg-white hover:text-black text-white font-semibold text-xs transition-colors inline-flex items-center justify-center gap-1.5"
+              >
+                <span>{actionLabel}</span>
+                <span>↗</span>
+              </a>
+            ) : (
+              <Link
+                href={activeItem?.liveUrl || '/'}
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-black border border-white/20 hover:bg-white hover:text-black text-white font-semibold text-xs transition-colors inline-flex items-center justify-center gap-1.5"
+              >
+                <span>{actionLabel}</span>
+                <span>→</span>
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </section>

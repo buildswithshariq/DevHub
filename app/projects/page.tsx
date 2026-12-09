@@ -1,246 +1,263 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import Navbar from '@/components/Navbar';
-import PersistentBackground from '@/components/PersistentBackground';
-import Cylinder3DCarousel from '@/components/Cylinder3DCarousel';
-import ConsultationSection from '@/components/ConsultationSection';
 import Footer from '@/components/Footer';
-import { AGENCY_PROJECTS, ProjectShowcaseItem } from '@/data/agencyShowcase';
-import { ExternalLinkIcon, WhatsAppIcon } from '@/components/icons';
+import PersistentBackground from '@/components/PersistentBackground';
+import { ProjectCard } from '@/components/ProjectCard';
+import { NumberTicker } from '@/components/ui/NumberTicker';
+import { ShimmerButton } from '@/components/ui/ShimmerButton';
+import { ScrollReveal } from '@/components/ui/ScrollReveal';
+import { AGENCY_PROJECTS } from '@/data/agencyShowcase';
+import { CheckIcon, ArrowRightIcon } from '@/components/icons';
 
 export default function ProjectsPage() {
-  const [activeFilter, setActiveFilter] = useState<string>('all');
+  const [consultationSubmitted, setConsultationSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consultationData, setConsultationData] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    category: 'Online Store / E-Commerce',
+    brief: '',
+  });
 
-  const filterTabs = [
-    { id: 'all', label: 'All Projects', count: AGENCY_PROJECTS.length },
-    {
-      id: 'wellness',
-      label: 'Health & Fitness',
-      count: AGENCY_PROJECTS.filter(
-        (p) => p.industryTag.includes('FITNESS') || p.industryTag.includes('HEALTHCARE')
-      ).length,
-    },
-    {
-      id: 'realestate',
-      label: 'Real Estate',
-      count: AGENCY_PROJECTS.filter((p) => p.industryTag.includes('REAL ESTATE')).length,
-    },
-    {
-      id: 'travel',
-      label: 'Travel & Expeditions',
-      count: AGENCY_PROJECTS.filter((p) => p.industryTag.includes('TRAVEL')).length,
-    },
-    {
-      id: 'education',
-      label: 'Education',
-      count: AGENCY_PROJECTS.filter((p) => p.industryTag.includes('EDUCATION')).length,
-    },
-  ];
+  const handleConsultationSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const clientFormPromise = fetch('https://formsubmit.co/ajax/5cad712093b2a075287e42a8f95b132e', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          _subject: `⚡ New DEVHUB Lead: ${consultationData.name} (${consultationData.category})`,
+          _template: 'table',
+          _captcha: 'false',
+          Client_Name: consultationData.name,
+          Phone_WhatsApp: consultationData.phone,
+          Email_Address: consultationData.email || 'Not provided',
+          Selected_Solution: consultationData.category,
+          Project_Notes: consultationData.brief || 'No notes provided',
+          Source_Page: 'Projects Showcase Page',
+          Submitted_At: new Date().toLocaleString(),
+        }),
+      }).catch((err) => console.error('Client FormSubmit error:', err));
 
-  const filteredProjects = useMemo(() => {
-    if (activeFilter === 'all') return AGENCY_PROJECTS;
-    if (activeFilter === 'wellness') {
-      return AGENCY_PROJECTS.filter(
-        (p) => p.industryTag.includes('FITNESS') || p.industryTag.includes('HEALTHCARE')
-      );
+      const apiPromise = fetch('/api/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...consultationData, source: 'Projects Showcase Page' }),
+      }).catch((err) => console.error('Server API error:', err));
+
+      await Promise.allSettled([clientFormPromise, apiPromise]);
+    } catch (err) {
+      console.error('Submission error:', err);
+    } finally {
+      setIsSubmitting(false);
+      setConsultationSubmitted(true);
     }
-    if (activeFilter === 'realestate') {
-      return AGENCY_PROJECTS.filter((p) => p.industryTag.includes('REAL ESTATE'));
-    }
-    if (activeFilter === 'travel') {
-      return AGENCY_PROJECTS.filter((p) => p.industryTag.includes('TRAVEL'));
-    }
-    if (activeFilter === 'education') {
-      return AGENCY_PROJECTS.filter((p) => p.industryTag.includes('EDUCATION'));
-    }
-    return AGENCY_PROJECTS;
-  }, [activeFilter]);
+  };
 
   return (
-    <div className="relative min-h-screen bg-transparent text-neutral-950 font-sans selection:bg-neutral-950 selection:text-white">
-      <PersistentBackground overlay="subtle" />
+    <div className="relative min-h-screen bg-black text-white font-sans">
+      <PersistentBackground overlay="translucent" />
       <Navbar />
 
-      <main id="main-content">
-        {/* Header */}
-        <section className="relative z-10 pt-10 sm:pt-14 pb-8 px-4 sm:px-6 border-b border-black/10 bg-white/55 backdrop-blur-xl">
-          <div className="max-w-6xl mx-auto">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-2xl">
-                <p className="text-xs font-mono uppercase tracking-[0.14em] text-neutral-500">
-                  Client Portfolio
-                </p>
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-950 mt-1.5 text-balance">
-                  Live websites, stores, and AI tools built for clients
-                </h1>
-                <p className="text-sm text-neutral-600 mt-2.5 leading-relaxed">
-                  Every project below is a working system delivered by Dev Hub. Click any card to inspect the live production site.
-                </p>
-              </div>
+      {/* Minimal Monochrome Hero */}
+      <section className="relative border-b border-white/[0.08] bg-black">
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-10 sm:pt-28 sm:pb-12">
+          <ScrollReveal>
+            <div className="max-w-xl">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.025em] text-white leading-[1.15]">
+                Our work.
+              </h1>
+              <p className="text-sm text-zinc-400 mt-3 max-w-[56ch] leading-relaxed">
+                Live production stores, QR dining systems, voice receptionists, and multi-agent platforms built for real brands.
+              </p>
+            </div>
 
-              <div className="grid grid-cols-3 rounded-2xl glass-light divide-x divide-black/10 text-xs">
-                <div className="px-4 py-3">
-                  <div className="font-semibold text-neutral-950 tabular-nums">
-                    {AGENCY_PROJECTS.length} Live
-                  </div>
-                  <div className="text-neutral-500 mt-0.5">Deployed sites</div>
+            <div className="mt-8 pt-6 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl">
+              <div>
+                <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
+                  <NumberTicker value={48} />h
                 </div>
-                <div className="px-4 py-3">
-                  <div className="font-semibold text-neutral-950">48 Hours</div>
-                  <div className="text-neutral-500 mt-0.5">Avg. turnaround</div>
+                <div className="text-xs text-zinc-400 mt-0.5">Average turnaround</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
+                  <NumberTicker value={100} />%
                 </div>
-                <div className="px-4 py-3">
-                  <div className="font-semibold text-neutral-950">100%</div>
-                  <div className="text-neutral-500 mt-0.5">Client owned</div>
+                <div className="text-xs text-zinc-400 mt-0.5">Code ownership</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
+                  <NumberTicker value={0.38} decimalPlaces={2} />s
                 </div>
+                <div className="text-xs text-zinc-400 mt-0.5">Median page load</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
+                  <NumberTicker value={99.9} decimalPlaces={1} />%
+                </div>
+                <div className="text-xs text-zinc-400 mt-0.5">Edge uptime</div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Featured 3D Carousel */}
-        <div className="relative z-10 bg-white/35 backdrop-blur-sm">
-          <Cylinder3DCarousel
-            categoryKey="client-projects"
-            categoryIndex="Live Work"
-            title="Featured Client Websites"
-            badge="Portfolio"
-            subtitle="Drag left or right to preview websites launched for real businesses."
-            items={AGENCY_PROJECTS}
-            defaultDirection="left"
-            actionLabel="Visit Live Site"
-            openInNewTab={true}
-          />
+          </ScrollReveal>
         </div>
+      </section>
 
-        {/* Filter & Case Study Grid */}
-        <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-4 border-b border-black/10">
-            <h2 className="text-xl sm:text-2xl font-semibold text-neutral-950">
-              All Client Case Studies
+      {/* Projects Grid */}
+      <section className="relative z-10 py-12 pb-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {AGENCY_PROJECTS.map((project, idx) => (
+            <ScrollReveal key={project.id} delay={(idx % 3) * 90} className="h-full">
+              <ProjectCard project={project} />
+            </ScrollReveal>
+          ))}
+        </div>
+      </section>
+
+      {/* Consultation Form */}
+      <section
+        id="projects-consultation"
+        className="relative z-10 py-16 sm:py-20 border-t border-white/[0.08] bg-[#040404]"
+      >
+        <ScrollReveal className="max-w-2xl mx-auto px-4 sm:px-6">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-white">
+              Have a project in mind?
             </h2>
+            <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
+              Whether you need a custom store, QR ordering platform, or AI assistant, we ship in 48 hours.
+            </p>
+          </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
-              {filterTabs.map((tab) => {
-                const isActive = activeFilter === tab.id;
-                return (
+          <div className="rounded-2xl border border-white/12 bg-[#060606] p-6 sm:p-8">
+            {consultationSubmitted ? (
+              <div className="text-center py-8 space-y-4">
+                <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/25 text-white flex items-center justify-center mx-auto">
+                  <CheckIcon size={22} />
+                </div>
+                <h3 className="text-xl font-semibold text-white">
+                  Inquiry delivered
+                </h3>
+                <p className="text-sm text-zinc-400 max-w-md mx-auto">
+                  Thank you, <span className="text-white font-semibold">{consultationData.name}</span>. Your brief has been sent to{' '}
+                  <span className="text-white">admindevvhubb@gmail.com</span>.
+                </p>
                   <button
-                    key={tab.id}
                     type="button"
-                    onClick={() => setActiveFilter(tab.id)}
-                    className={`flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 ${
-                      isActive
-                        ? 'bg-neutral-950 text-white shadow-sm'
-                        : 'bg-white/80 backdrop-blur-md text-neutral-800 hover:bg-white border border-black/10'
-                    }`}
+                    onClick={() => {
+                      setConsultationSubmitted(false);
+                      setConsultationData({
+                        name: '',
+                        phone: '',
+                        email: '',
+                        category: 'Online Store / E-Commerce',
+                        brief: '',
+                      });
+                    }}
+                    className="px-5 py-2.5 rounded-full bg-white text-black text-xs font-semibold cursor-pointer"
                   >
-                    <span>{tab.label}</span>
-                    <span
-                      className={`ml-1.5 text-[11px] tabular-nums ${
-                        isActive ? 'text-white/75' : 'text-neutral-400'
-                      }`}
-                    >
-                      ({tab.count})
-                    </span>
+                    Send another inquiry
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {filteredProjects.map((project: ProjectShowcaseItem) => (
-              <div
-                key={project.id}
-                className="group rounded-2xl glass-light hover:border-black/30 transition-colors overflow-hidden flex flex-col justify-between"
-              >
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-neutral-100 border-b border-black/8">
-                  <img
-                    src={project.previewImage}
-                    alt={project.name}
-                    width={800}
-                    height={450}
-                    className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
-
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-neutral-950/90 backdrop-blur-md text-white">
-                      {project.badge}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/90 backdrop-blur-md text-neutral-950 border border-black/10">
-                      {project.turnaround}
-                    </span>
-                  </div>
                 </div>
-
-                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between min-w-0">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-neutral-500 mb-1">
-                      <span className="truncate">{project.clientName}</span>
-                      <span className="font-mono text-neutral-900 flex-shrink-0">
-                        {project.industryTag}
-                      </span>
+              ) : (
+                <form onSubmit={handleConsultationSubmit} className="space-y-4">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="prj-name" className="block text-xs font-medium text-zinc-400 mb-1.5">
+                        Your name or brand
+                      </label>
+                      <input
+                        id="prj-name"
+                        type="text"
+                        required
+                        value={consultationData.name}
+                        onChange={(e) => setConsultationData({ ...consultationData, name: e.target.value })}
+                        placeholder="e.g. Liam Parker"
+                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/15 text-white placeholder-zinc-600 text-sm focus:outline-none focus:border-white"
+                      />
                     </div>
-
-                    <h3 className="text-lg font-semibold text-neutral-950">
-                      {project.name}
-                    </h3>
-                    <p className="text-xs font-medium text-neutral-700 mt-1">{project.headline}</p>
-                    <p className="text-xs sm:text-sm text-neutral-600 mt-2.5 leading-relaxed">
-                      {project.description}
-                    </p>
+                    <div>
+                      <label htmlFor="prj-phone" className="block text-xs font-medium text-zinc-400 mb-1.5">
+                        Phone or WhatsApp
+                      </label>
+                      <input
+                        id="prj-phone"
+                        type="tel"
+                        required
+                        value={consultationData.phone}
+                        onChange={(e) => setConsultationData({ ...consultationData, phone: e.target.value })}
+                        placeholder="+91 63950 92413"
+                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/15 text-white placeholder-zinc-600 text-sm focus:outline-none focus:border-white"
+                      />
+                    </div>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-black/8 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {project.metrics.map((metric, i) => (
-                      <div
-                        key={i}
-                        className="px-3 py-2 rounded-lg bg-white/75 border border-black/10 text-xs font-medium text-neutral-900 truncate"
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="prj-cat" className="block text-xs font-medium text-zinc-400 mb-1.5">
+                        What are you building?
+                      </label>
+                      <select
+                        id="prj-cat"
+                        value={consultationData.category}
+                        onChange={(e) => setConsultationData({ ...consultationData, category: e.target.value })}
+                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/15 text-white text-sm focus:outline-none focus:border-white"
                       >
-                        {metric}
-                      </div>
-                    ))}
+                        <option>Online Store / E-Commerce</option>
+                        <option>Local Business / Salon / Clinic Website</option>
+                        <option>Restaurant QR Ordering / Booking</option>
+                        <option>AI Chatbot / Voice Assistant</option>
+                        <option>Custom Web Application</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="prj-email" className="block text-xs font-medium text-zinc-400 mb-1.5">
+                        Email address (optional)
+                      </label>
+                      <input
+                        id="prj-email"
+                        type="email"
+                        value={consultationData.email}
+                        onChange={(e) => setConsultationData({ ...consultationData, email: e.target.value })}
+                        placeholder="you@company.com"
+                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/15 text-white placeholder-zinc-600 text-sm focus:outline-none focus:border-white"
+                      />
+                    </div>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-black/8 grid grid-cols-2 sm:flex sm:flex-row items-center gap-2.5">
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="sm:flex-1 py-2.5 px-3 sm:px-4 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-semibold text-center transition-colors inline-flex items-center justify-center gap-1.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-                    >
-                      <span>Visit Site</span>
-                      <ExternalLinkIcon size={13} aria-hidden="true" />
-                    </a>
-
-                    <a
-                      href={`https://wa.me/916395092413?text=Hi%20Dev%20Hub!%20I%20would%20like%20a%20website%20similar%20to%20${encodeURIComponent(
-                        project.name
-                      )}.`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="sm:w-auto py-2.5 px-3 sm:px-4 rounded-xl bg-white/85 hover:bg-white text-neutral-950 border border-black/15 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-                    >
-                      <WhatsAppIcon size={14} aria-hidden="true" />
-                      <span>Ask Similar</span>
-                    </a>
+                  <div>
+                    <label htmlFor="prj-brief" className="block text-xs font-medium text-zinc-400 mb-1.5">
+                      Project requirements or reference site
+                    </label>
+                    <textarea
+                      id="prj-brief"
+                      rows={3}
+                      value={consultationData.brief}
+                      onChange={(e) => setConsultationData({ ...consultationData, brief: e.target.value })}
+                      placeholder="Tell us which case study is closest to your vision..."
+                      className="w-full px-4 py-3 rounded-xl bg-black border border-white/15 text-white placeholder-zinc-600 text-sm focus:outline-none focus:border-white"
+                    />
                   </div>
-                </div>
-              </div>
-            ))}
+
+                  <ShimmerButton
+                    type="submit"
+                    disabled={isSubmitting}
+                    background="#FFFFFF"
+                    shimmerColor="#FFFFFF"
+                    borderRadius="12px"
+                    className="w-full py-3.5 text-sm font-semibold disabled:opacity-60"
+                  >
+                    <span>{isSubmitting ? 'Sending inquiry...' : 'Send Inquiry'}</span>
+                    <ArrowRightIcon size={15} />
+                  </ShimmerButton>
+                </form>
+              )}
           </div>
-        </section>
-
-        <ConsultationSection
-          id="projects-consultation"
-          badge="Start Your Project"
-          title="Want something similar for your business?"
-          subtitle="Share the project you liked and what your business offers. We will reply with pricing and timeline."
-          sourceLabel="Client Projects Page Consultation Form"
-        />
-      </main>
+        </ScrollReveal>
+      </section>
 
       <Footer />
     </div>

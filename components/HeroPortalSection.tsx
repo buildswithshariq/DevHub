@@ -1,233 +1,314 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import DevHubLogo from '@/components/DevHubLogo';
-import ThreeHeroAssembly from '@/components/ThreeHeroAssembly';
-import { WhatsAppIcon, MenuIcon, XIcon } from '@/components/icons';
+import Particles from '@/components/Particles';
+import { NoiseTexture } from '@/components/ui/NoiseTexture';
 
-interface HeroPortalSectionProps {
-  onOpenConsultation?: () => void;
-}
+const FLUTES = Array.from({ length: 18 }, (_, i) => i);
 
-export default function HeroPortalSection({ onOpenConsultation }: HeroPortalSectionProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
+export default function HeroPortalSection() {
+  const [revealed, setRevealed] = useState(false);
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
 
-  const scrollToSection = (id: string) => {
-    setMenuOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) {
+      queueMicrotask(() => setRevealed(true));
+      return;
     }
+
+    const checkAndReveal = () => {
+      if (!document.documentElement.classList.contains('devhub-intro-active')) {
+        setRevealed(true);
+      }
+    };
+
+    const raf = requestAnimationFrame(checkAndReveal);
+    const onIntroDone = () => {
+      setTimeout(() => setRevealed(true), 60);
+    };
+    const onIntroStart = () => {
+      setRevealed(false);
+    };
+
+    window.addEventListener('devhub:intro-done', onIntroDone);
+    window.addEventListener('devhub:intro-start', onIntroStart);
+
+    // Subtle horizontal drift of overhead spotlight following pointer
+    let targetX = 0;
+    let currentX = 0;
+    let lightRaf = 0;
+
+    const updateSpotlight = () => {
+      currentX += (targetX - currentX) * 0.06;
+      if (spotlightRef.current) {
+        spotlightRef.current.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
+      }
+      if (Math.abs(targetX - currentX) > 0.1) {
+        lightRaf = requestAnimationFrame(updateSpotlight);
+      } else {
+        lightRaf = 0;
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const nx = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+      targetX = nx * 42;
+      if (!lightRaf) lightRaf = requestAnimationFrame(updateSpotlight);
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(raf);
+      if (lightRaf) cancelAnimationFrame(lightRaf);
+      window.removeEventListener('devhub:intro-done', onIntroDone);
+      window.removeEventListener('devhub:intro-start', onIntroStart);
+      window.removeEventListener('pointermove', onPointerMove);
+    };
+  }, []);
+
+  const scrollPastHero = () => {
+    const el = document.getElementById('home-metrics') || document.getElementById('home-capabilities');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <section className="relative w-full bg-transparent text-neutral-950 border-b border-black/10">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-neutral-950 focus:text-white focus:text-xs focus:font-semibold"
+    <section className="relative min-h-[100dvh] w-full flex flex-col justify-between overflow-hidden border-b border-white/10 bg-[#000000]">
+      {/* Layer 1: Overhead Architectural Spotlight + Vertical Fluted Glass Panels */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        style={{ opacity: revealed ? 1 : 0.15 }}
       >
-        Skip to main content
-      </a>
-
-      {/* Frosted Glass Navigation Bar */}
-      <header className="relative z-30 border-b border-black/10 bg-white/65 backdrop-blur-2xl">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <DevHubLogo size="sm" withTagline={true} tone="light" />
-
-          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
-            <Link
-              href="/templates"
-              className="px-3.5 py-2 rounded-lg text-[13px] font-medium text-neutral-600 hover:text-neutral-950 hover:bg-black/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              Ready Designs
-            </Link>
-            <Link
-              href="/projects"
-              className="px-3.5 py-2 rounded-lg text-[13px] font-medium text-neutral-600 hover:text-neutral-950 hover:bg-black/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              Client Work
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenConsultation) {
-                  onOpenConsultation();
-                } else {
-                  scrollToSection('agency-consultation');
-                }
-              }}
-              className="px-3.5 py-2 rounded-lg text-[13px] font-medium text-neutral-600 hover:text-neutral-950 hover:bg-black/5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              Book a Call
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <a
-              href="https://wa.me/916395092413?text=Hi%20Dev%20Hub%2C%20I%20would%20like%20to%20build%20a%20website%20or%20software%20for%20my%20business."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/80 hover:bg-white border border-black/15 text-neutral-900 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              <WhatsAppIcon size={14} aria-hidden="true" />
-              <span>WhatsApp</span>
-            </a>
-
-            <Link
-              href="/templates"
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2"
-            >
-              Browse Designs
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={menuOpen}
-              className="p-2 md:hidden rounded-xl bg-white/80 backdrop-blur-md border border-black/15 text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              {menuOpen ? (
-                <XIcon size={19} aria-hidden="true" />
-              ) : (
-                <MenuIcon size={19} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Monochrome Glass Mobile Grid Drawer */}
-      {menuOpen && (
+        {/* Overhead soft monochrome light source */}
         <div
-          className="md:hidden relative z-40 border-b border-black/10 bg-white/85 backdrop-blur-2xl px-4 py-4 shadow-xl"
-          style={{ overscrollBehavior: 'contain' }}
+          ref={spotlightRef}
+          className="absolute -top-[18%] -left-[12%] right-[-12%] h-[86%] will-change-transform"
+          style={{
+            background:
+              'radial-gradient(ellipse 56% 64% at 50% 8%, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.16) 36%, rgba(255,255,255,0.04) 64%, rgba(0,0,0,0) 90%)',
+          }}
+        />
+
+        {/* Pleated / Fluted Glass Vertical Columns */}
+        <div
+          className="absolute inset-0 grid grid-cols-10 sm:grid-cols-[repeat(14,minmax(0,1fr))] lg:grid-cols-[repeat(18,minmax(0,1fr))]"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.88) 46%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 90%)',
+            maskImage:
+              'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.88) 46%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 90%)',
+          }}
         >
-          <nav aria-label="Mobile menu" className="grid grid-cols-2 gap-2">
-            <Link
-              href="/templates"
-              onClick={() => setMenuOpen(false)}
-              className="p-3 rounded-xl glass-light text-xs font-semibold text-neutral-950 active:scale-95 transition-transform"
-            >
-              <span className="block text-[10px] font-mono text-neutral-500">6 CURATED</span>
-              <span className="block mt-0.5">Ready Designs</span>
-            </Link>
-            <Link
-              href="/projects"
-              onClick={() => setMenuOpen(false)}
-              className="p-3 rounded-xl glass-light text-xs font-semibold text-neutral-950 active:scale-95 transition-transform"
-            >
-              <span className="block text-[10px] font-mono text-neutral-500">5 LIVE</span>
-              <span className="block mt-0.5">Client Work</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => scrollToSection('agency-consultation')}
-              className="p-3 rounded-xl glass-dark text-white text-xs font-semibold text-left active:scale-95 transition-transform"
-            >
-              <span className="block text-[10px] font-mono text-neutral-400">FREE QUOTE</span>
-              <span className="block mt-0.5">Book a Call</span>
-            </button>
-            <a
-              href="https://wa.me/916395092413?text=Hi%20Dev%20Hub%2C%20I%20would%20like%20to%20inquire."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-3 rounded-xl glass-light text-neutral-950 text-xs font-semibold flex flex-col justify-between active:scale-95 transition-transform"
-            >
-              <span className="flex items-center gap-1 text-[10px] font-mono text-neutral-500">
-                <WhatsAppIcon size={12} aria-hidden="true" />
-                <span>INSTANT</span>
-              </span>
-              <span className="block mt-0.5">WhatsApp Us</span>
-            </a>
-          </nav>
+          {FLUTES.map((idx) => (
+            <div
+              key={idx}
+              className={`h-full border-r border-white/[0.035] ${
+                idx < 10 ? '' : idx < 14 ? 'hidden sm:block' : 'hidden lg:block'
+              }`}
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.02) 26%, rgba(0,0,0,0.58) 92%, rgba(255,255,255,0.05) 100%)',
+              }}
+            />
+          ))}
         </div>
-      )}
 
-      {/* Split Glassmorphic Hero over Live Kinetic Three.js Scene */}
-      <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-16 lg:py-22">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center">
-          {/* Left Copy Frosted Glass Panel */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-5 glass-light p-5 sm:p-8 rounded-2xl">
-            <p className="text-[11px] sm:text-xs font-mono uppercase tracking-[0.16em] text-neutral-500">
-              Web Design &amp; Business Software Studio
-            </p>
+        {/* Outer vignette framing the illuminated center */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 75% 78% at 52% 22%, transparent 32%, rgba(0,0,0,0.68) 76%, #000000 100%)',
+          }}
+        />
+      </div>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-[40px] font-semibold tracking-[-0.025em] text-neutral-950 leading-[1.16] text-balance">
-              Simple websites, online stores, and business tools launched in 48 hours.
-            </h1>
+      {/* Layer 2: Subtle React Bits WebGL2 Monochrome Particles */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1] mix-blend-screen transition-opacity duration-1000"
+        style={{ opacity: revealed ? 0.42 : 0 }}
+      >
+        <Particles
+          particleColors={['#ffffff']}
+          particleCount={140}
+          particleSpread={10}
+          speed={0.07}
+          particleBaseSize={72}
+          glow={0.35}
+          twinkle={0.28}
+          moveParticlesOnHover
+          hoverEffect="parallax"
+          clickBurst={false}
+          className="h-full w-full"
+        />
+      </div>
 
-            <p className="text-[13px] sm:text-[15px] text-neutral-600 max-w-xl leading-relaxed">
-              No confusing technical jargon. Pick a ready-made layout or describe what your business does, and we build, launch, and hand over complete ownership.
-            </p>
+      {/* Layer 3: Chiaroscuro Rim-Lit Center Profile Silhouette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex justify-center overflow-hidden transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        style={{
+          opacity: revealed ? 1 : 0,
+          transform: revealed ? 'translate3d(0, 0, 0)' : 'translate3d(0, 24px, 0)',
+          transitionDelay: '100ms',
+        }}
+      >
+        {/* Subtle dark interior shadow so the silhouette head reads solid against the lower glass ribs */}
+        <div className="relative w-full max-w-[780px] h-[64vh] sm:h-[72vh]">
+          <div
+            className="absolute left-1/2 bottom-0 -translate-x-1/2 w-[56%] h-[58%] rounded-t-full bg-black/85 blur-2xl"
+          />
+          <Image
+            src="/hero-silhouette.jpg"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 780px"
+            className="object-cover object-[50%_22%] mix-blend-screen contrast-115 opacity-95"
+            style={{
+              WebkitMaskImage:
+                'radial-gradient(ellipse 68% 82% at 50% 60%, #000 42%, transparent 88%)',
+              maskImage:
+                'radial-gradient(ellipse 68% 82% at 50% 60%, #000 42%, transparent 88%)',
+            }}
+          />
+        </div>
+      </div>
 
-            {/* Mobile Monochrome Quick Category Chips */}
-            <div className="flex sm:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {[
-                { label: 'Online Stores', href: '/templates?cat=ecom', dark: true },
-                { label: 'Local Shops', href: '/templates?cat=local', dark: false },
-                { label: 'QR & Booking', href: '/templates?cat=software', dark: false },
-                { label: 'AI Helpers', href: '/templates?cat=ai', dark: false },
-              ].map((chip) => (
-                <Link
-                  key={chip.label}
-                  href={chip.href}
-                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium active:scale-95 transition-transform ${
-                    chip.dark
-                      ? 'bg-neutral-950 text-white'
-                      : 'bg-white/85 border border-black/10 text-neutral-900'
-                  }`}
-                >
-                  {chip.label}
-                </Link>
-              ))}
-            </div>
+      {/* Bottom & Subtle Film Grain Polish */}
+      <NoiseTexture
+        frequency={0.75}
+        octaves={3}
+        slope={0.1}
+        noiseOpacity={0.14}
+        className="z-[3]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 z-[4] bg-gradient-to-t from-[#000000] via-[#000000]/75 to-transparent"
+      />
 
-            <div className="pt-1 sm:pt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
-              <Link
-                href="/templates"
-                className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold text-center transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2"
+      {/* Foreground Grid Layout Matching Editorial Reference */}
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col justify-between pt-28 sm:pt-32 pb-8 sm:pb-10">
+        {/* Top-Left Primary Statement & Subtitle */}
+        <div className="max-w-2xl">
+          <h1 className="text-3xl sm:text-4xl lg:text-[2.85rem] font-normal tracking-[-0.025em] leading-[1.15] text-white">
+            <span className="block overflow-hidden pb-0.5">
+              <span
+                className="block transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{
+                  transform: revealed ? 'translate3d(0, 0, 0)' : 'translate3d(0, 110%, 0)',
+                  opacity: revealed ? 1 : 0,
+                  transitionDelay: '100ms',
+                }}
               >
-                Explore 6 Designs
-              </Link>
+                Turn Visitors Into Buyers.
+              </span>
+            </span>
+            <span className="block overflow-hidden pb-0.5">
+              <span
+                className="block transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{
+                  transform: revealed ? 'translate3d(0, 0, 0)' : 'translate3d(0, 110%, 0)',
+                  opacity: revealed ? 1 : 0,
+                  transitionDelay: '220ms',
+                }}
+              >
+                Automate 82% of Support.
+              </span>
+            </span>
+          </h1>
 
-              <button
-                type="button"
-                onClick={() => scrollToSection('how-we-work')}
-                className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white/85 hover:bg-white border border-black/15 text-neutral-900 text-xs sm:text-sm font-medium transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2"
-              >
-                How It Works
-              </button>
-            </div>
+          <p
+            className="text-xs sm:text-sm text-zinc-300/80 max-w-md mt-4 leading-relaxed transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{
+              opacity: revealed ? 1 : 0,
+              transform: revealed ? 'translate3d(0, 0, 0)' : 'translate3d(0, 16px, 0)',
+              transitionDelay: '340ms',
+            }}
+          >
+            0.38s storefronts, commission-free QR booking systems, and 24/7 AI agents engineered to drive conversion and launch on your domain in 48 hours.
+          </p>
+        </div>
 
-            <div className="pt-3 sm:pt-4 border-t border-black/10 flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-1.5 text-[11px] sm:text-xs text-neutral-600">
-              <span>Founded by Hassan &amp; Shariq</span>
-              <a
-                href="tel:+916395092413"
-                className="font-mono text-neutral-900 underline-offset-4 hover:underline"
-              >
-                +91 63950 92413
-              </a>
-              <a
-                href="tel:+919568240334"
-                className="font-mono text-neutral-900 underline-offset-4 hover:underline"
-              >
-                +91 95682 40334
-              </a>
-              <a
-                href="mailto:admindevvhubb@gmail.com"
-                className="hidden sm:inline font-mono text-neutral-900 underline-offset-4 hover:underline"
-              >
-                admindevvhubb@gmail.com
-              </a>
-            </div>
-          </div>
+        {/* Middle-Right Action Anchor (Mirrors "Discover More" in Reference) */}
+        <div
+          className="my-auto flex justify-end pt-8 sm:pt-0 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{
+            opacity: revealed ? 1 : 0,
+            transform: revealed ? 'translate3d(0, 0, 0)' : 'translate3d(0, 14px, 0)',
+            transitionDelay: '400ms',
+          }}
+        >
+          <Link
+            href="/projects"
+            className="group inline-flex items-center gap-2.5 text-sm font-medium text-white/90 hover:text-white transition-colors"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              aria-hidden="true"
+              className="text-white/80 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5"
+            >
+              <path
+                d="M3 3L11 11M11 11V4.5M11 11H4.5"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="border-b border-transparent group-hover:border-white/50 pb-0.5 transition-colors">
+              See Our Work
+            </span>
+          </Link>
+        </div>
 
-          {/* Right Interactive Three.js 3D Object Showcase */}
-          <div className="lg:col-span-5 flex lg:justify-end">
-            <ThreeHeroAssembly />
-          </div>
+        {/* Bottom Row: Left Sub-Statement + Right Scroll Capsule */}
+        <div
+          className="flex items-end justify-between gap-6 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{
+            opacity: revealed ? 1 : 0,
+            transform: revealed ? 'translate3d(0, 0, 0)' : 'translate3d(0, 14px, 0)',
+            transitionDelay: '480ms',
+          }}
+        >
+          <p className="text-lg sm:text-xl font-normal tracking-[-0.015em] leading-[1.3] text-white/90">
+            Engineered for Speed.
+            <br />
+            Shipped in 48 Hours.
+          </p>
+
+          <button
+            type="button"
+            onClick={scrollPastHero}
+            aria-label="Scroll to overview"
+            className="group w-9 h-16 rounded-full border border-white/25 bg-black/50 backdrop-blur-sm hover:border-white/60 transition-colors flex items-center justify-center text-white/80 hover:text-white cursor-pointer shrink-0"
+          >
+            <svg
+              width="14"
+              height="16"
+              viewBox="0 0 14 16"
+              fill="none"
+              aria-hidden="true"
+              className="transition-transform duration-300 group-hover:translate-y-1"
+            >
+              <path
+                d="M7 2V13.5M7 13.5L2.5 9M7 13.5L11.5 9"
+                stroke="currentColor"
+                strokeWidth="1.35"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
         </div>
       </div>
     </section>

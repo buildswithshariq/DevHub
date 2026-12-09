@@ -1,166 +1,137 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import DevHubLogo from '@/components/DevHubLogo';
-import { MenuIcon, XIcon, WhatsAppIcon } from '@/components/icons';
+import { MenuIcon, XIcon } from '@/components/icons';
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
 
-  const navLinkClass = (isActive: boolean) =>
-    `px-3.5 py-2 rounded-lg text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 ${
-      isActive
-        ? 'bg-neutral-950 text-white'
-        : 'text-neutral-600 hover:text-neutral-950 hover:bg-black/5'
-    }`;
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const navItems: Array<{ href: string; label: string; active: boolean; count?: string }> = [
+    { href: '/', label: 'Studio', active: pathname === '/' },
+    { href: '/projects', label: 'Our Work', active: pathname === '/projects' },
+    { href: '/#agency-consultation', label: 'Contact', active: false },
+  ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-black/10 bg-white/70 backdrop-blur-2xl">
-      {/* Slim Contact Utility Strip */}
-      <div className="border-b border-black/8 bg-white/55 text-xs text-neutral-600">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between gap-4">
-          <span className="truncate text-[12px] text-neutral-500">
-            48-hour delivery, full domain and source ownership
-          </span>
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 border-b ${
+        scrolled
+          ? 'bg-black/35 backdrop-blur-md border-white/[0.08]'
+          : 'bg-transparent border-transparent'
+      }`}
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 sm:h-18 gap-4">
+          {/* Pixel-Modular DEVHUB Logo */}
+          <DevHubLogo size="md" withTagline={false} />
 
-          <div className="flex items-center gap-3.5 text-[12px] flex-shrink-0">
-            <a
-              href="tel:+916395092413"
-              className="hidden sm:inline font-mono text-neutral-700 hover:text-black transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              +91 63950 92413
-            </a>
-            <a
-              href="tel:+919568240334"
-              className="hidden lg:inline font-mono text-neutral-700 hover:text-black transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              +91 95682 40334
-            </a>
-            <a
-              href="mailto:admindevvhubb@gmail.com"
-              className="hidden md:inline font-mono text-neutral-700 hover:text-black transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              admindevvhubb@gmail.com
-            </a>
-            <a
-              href="https://wa.me/916395092413?text=Hi%20Dev%20Hub%2C%20I%20would%20like%20to%20discuss%20a%20website%20or%20software%20project."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-medium text-neutral-900 hover:underline transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
-            >
-              <WhatsAppIcon size={13} aria-hidden="true" />
-              <span>WhatsApp Desk</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Bar */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex-shrink-0">
-            <DevHubLogo size="sm" withTagline={true} tone="light" />
-          </div>
-
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
-            <Link href="/" className={navLinkClass(pathname === '/')}>
-              Home
-            </Link>
-            <Link href="/templates" className={navLinkClass(pathname === '/templates')}>
-              Ready Designs
-            </Link>
-            <Link href="/projects" className={navLinkClass(pathname === '/projects')}>
-              Client Work
-            </Link>
-            <Link href="/#agency-consultation" className={navLinkClass(false)}>
-              Book a Call
-            </Link>
+          {/* Minimal Centered Navigation Links (matching editorial reference) */}
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-7">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`group relative py-1 text-xs sm:text-[13px] transition-colors ${
+                  item.active
+                    ? 'text-white font-medium'
+                    : 'text-white/65 hover:text-white'
+                }`}
+              >
+                <span>{item.label}</span>
+                <span
+                  className={`absolute left-0 -bottom-0.5 h-px w-full bg-white transition-transform duration-300 origin-left ${
+                    item.active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                  }`}
+                />
+              </Link>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          {/* Right Action */}
+          <div className="flex items-center gap-3">
             <Link
-              href="/templates"
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-lg text-[13px] font-semibold bg-neutral-950 hover:bg-neutral-800 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2"
+              href="/#agency-consultation"
+              className="hidden md:inline-flex items-center justify-center px-4 py-2 rounded-lg bg-black/75 border border-white/15 hover:border-white/45 hover:bg-black text-white text-xs font-medium transition-colors"
             >
-              Browse Designs
+              Get Started
             </Link>
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="p-2 md:hidden rounded-xl bg-white/80 border border-black/15 text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+              className="p-2 lg:hidden rounded-xl border border-white/15 bg-black text-white hover:border-white/40 transition-colors cursor-pointer"
             >
-              {mobileMenuOpen ? (
-                <XIcon size={19} aria-hidden="true" />
-              ) : (
-                <MenuIcon size={19} aria-hidden="true" />
-              )}
+              {mobileMenuOpen ? <XIcon size={19} /> : <MenuIcon size={19} />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Monochrome Glass Mobile Drawer */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div
-          className="md:hidden border-t border-black/10 bg-white/85 backdrop-blur-2xl px-4 py-4 shadow-xl"
-          style={{ overscrollBehavior: 'contain' }}
-        >
-          <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 rounded-xl glass-light text-xs font-semibold text-neutral-950 active:scale-95 transition-transform"
-            >
-              <span className="block text-[10px] font-mono text-neutral-500">STUDIO</span>
-              <span className="block mt-0.5">Home</span>
-            </Link>
-            <Link
-              href="/templates"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 rounded-xl glass-light text-xs font-semibold text-neutral-950 active:scale-95 transition-transform"
-            >
-              <span className="block text-[10px] font-mono text-neutral-500">6 CURATED</span>
-              <span className="block mt-0.5">Ready Designs</span>
-            </Link>
-            <Link
-              href="/projects"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 rounded-xl glass-light text-xs font-semibold text-neutral-950 active:scale-95 transition-transform"
-            >
-              <span className="block text-[10px] font-mono text-neutral-500">5 LIVE</span>
-              <span className="block mt-0.5">Client Work</span>
-            </Link>
-            <Link
-              href="/#agency-consultation"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 rounded-xl glass-dark text-white text-xs font-semibold active:scale-95 transition-transform"
-            >
-              <span className="block text-[10px] font-mono text-neutral-400">48H LAUNCH</span>
-              <span className="block mt-0.5">Book a Call</span>
-            </Link>
-          </nav>
+        <div className="lg:hidden border-t border-white/10 bg-black/98 backdrop-blur-2xl px-4 sm:px-6 pt-4 pb-7 animate-fadeIn">
+          <nav aria-label="Mobile" className="flex flex-col gap-1.5">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                  item.active
+                    ? 'bg-white/10 text-white border border-white/20'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+                }`}
+              >
+                <span>{item.label}</span>
+                {item.count && (
+                  <span className="text-xs px-2 py-0.5 rounded-md bg-white/10 text-white tabular-nums">
+                    {item.count}
+                  </span>
+                )}
+              </Link>
+            ))}
 
-          <div className="mt-3 pt-3 border-t border-black/10 flex items-center justify-between gap-2 text-xs">
-            <div className="flex flex-col gap-0.5 font-mono text-neutral-800">
-              <a href="tel:+916395092413">+91 63950 92413</a>
-              <a href="tel:+919568240334">+91 95682 40334</a>
+            <div className="mt-3 pt-3 border-t border-white/10 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between text-xs text-zinc-400 px-1">
+                <a href="tel:+916395092413" className="hover:text-white transition-colors tabular-nums">
+                  +91 63950 92413
+                </a>
+                <a href="mailto:admindevvhubb@gmail.com" className="hover:text-white transition-colors">
+                  admindevvhubb@gmail.com
+                </a>
+              </div>
+              <a
+                href="https://wa.me/916395092413?text=Hi%20DEVHUB!%20I%20want%20to%20build%20a%20platform."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-black text-sm font-semibold"
+              >
+                <span>Chat on WhatsApp</span>
+              </a>
             </div>
-            <a
-              href="https://wa.me/916395092413?text=Hi%20Dev%20Hub%2C%20I%20would%20like%20to%20discuss%20a%20project."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-950 text-white font-semibold text-xs active:scale-95 transition-transform"
-            >
-              <WhatsAppIcon size={14} aria-hidden="true" />
-              <span>WhatsApp</span>
-            </a>
-          </div>
+          </nav>
         </div>
       )}
     </header>
