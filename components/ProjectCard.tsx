@@ -38,17 +38,26 @@ export function ProjectCard({ project }: ProjectCardProps) {
             </span>
           </div>
 
-          {/* Live Scaled Site Viewport */}
+          {/* Live Scaled Site Viewport (or fallback preview image when framing is denied) */}
           <div className="absolute inset-0 overflow-hidden opacity-90 group-hover:opacity-100 transition-all duration-500 group-hover:scale-[1.02]">
-            <iframe
-              src={project.liveUrl}
-              title={project.name}
-              loading="lazy"
-              tabIndex={-1}
-              aria-hidden="true"
-              sandbox="allow-scripts allow-same-origin"
-              className="w-[400%] h-[400%] origin-top-left scale-[0.25] border-0 pointer-events-none bg-black"
-            />
+            {project.previewImage ? (
+              <img
+                src={project.previewImage}
+                alt={project.name}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <iframe
+                src={project.liveUrl}
+                title={project.name}
+                loading="lazy"
+                tabIndex={-1}
+                aria-hidden="true"
+                sandbox="allow-scripts allow-same-origin"
+                className="w-[400%] h-[400%] origin-top-left scale-[0.25] border-0 pointer-events-none bg-black"
+              />
+            )}
           </div>
 
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060606] via-transparent to-transparent opacity-80" />

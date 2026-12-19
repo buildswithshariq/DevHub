@@ -4,6 +4,7 @@ export interface ProjectShowcaseItem {
   name: string;
   domain: string;
   liveUrl: string;
+  previewImage?: string;
 }
 
 export const AGENCY_PROJECTS: ProjectShowcaseItem[] = [
@@ -48,5 +49,14 @@ export const AGENCY_PROJECTS: ProjectShowcaseItem[] = [
     name: 'Kernel Institutes',
     domain: 'kernelinstitutes.vercel.app',
     liveUrl: 'https://kernelinstitutes.vercel.app/',
+  },
+  {
+    id: 'prj-zaffran-ember',
+    index: '07',
+    name: 'Zaffran & Ember',
+    domain: 'zaffran-ember.vercel.app',
+    liveUrl: 'https://zaffran-ember.vercel.app/',
+    previewImage:
+      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80',
   },
 ];
