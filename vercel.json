@@ -1,8 +1,8 @@
 {
   "redirects": [
     {
-      "source": "/:path*",
-      "destination": "https://devvhubbb.vercel.app/:path*",
+      "source": "/(.*)",
+      "destination": "https://devvhubbb.vercel.app/$1",
       "permanent": false
     }
   ]
